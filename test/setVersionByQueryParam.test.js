@@ -151,3 +151,43 @@ test('default query param should be deleted from req.query after handling it', t
     t.falsy(t.context.req.query.hasOwnProperty('api-version'))
   })
 })
+
+test('query parameter casing: reads the exact key without removing it by default', t => {
+  const req = { query: { myQueryParam: '1.2.3', other: 'keep' } }
+  const middleware = versionRequest.setVersionByQueryParam('myQueryParam')
+
+  middleware(req, {}, () => {})
+
+  t.is(req.version, '1.2.3')
+  t.deepEqual(req.query, { myQueryParam: '1.2.3', other: 'keep' })
+})
+
+const selections = [
+  {
+    key: 'myQueryParam',
+    versions: { myQueryParam: '1.2.3', myqueryparam: '2.3.4', 'api-version': '3.4.5' }
+  },
+  {
+    key: 'myqueryparam',
+    versions: { myqueryparam: '2.3.4', 'api-version': '3.4.5' }
+  },
+  {
+    key: 'api-version',
+    versions: { 'api-version': '3.4.5' }
+  }
+]
+
+for (const { key, versions } of selections) {
+  test(`query parameter casing: removes only the selected ${key} key`, t => {
+    const req = { query: Object.assign({ other: 'keep' }, versions) }
+    const expectedQuery = Object.assign({ other: 'keep' }, versions)
+    const version = expectedQuery[key]
+    delete expectedQuery[key]
+    const middleware = versionRequest.setVersionByQueryParam('myQueryParam', { removeQueryParam: true })
+
+    middleware(req, {}, () => {})
+
+    t.is(req.version, version)
+    t.deepEqual(req.query, expectedQuery)
+  })
+}
