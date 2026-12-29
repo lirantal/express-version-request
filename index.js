@@ -21,16 +21,27 @@ class versionRequest {
 
   static setVersionByQueryParam (queryParam, options = {removeQueryParam: false}) {
     return (req, res, next) => {
-      if (req && req.query) {
-        const version = (queryParam && req.query[queryParam.toLowerCase()]) || req.query['api-version']
+      const query = req && req.query
+      if (query) {
+        let versionKey = queryParam
+        let version
+        if (queryParam) {
+          if (Object.prototype.hasOwnProperty.call(query, queryParam)) {
+            version = query[queryParam]
+          }
+          if (!version) {
+            versionKey = queryParam.toLowerCase()
+            version = query[versionKey]
+          }
+        }
+        if (!version) {
+          versionKey = 'api-version'
+          version = query[versionKey]
+        }
         if (version !== undefined) {
           req.version = this.formatVersion(version)
           if (options && options.removeQueryParam === true) {
-            if (queryParam && req.query[queryParam.toLowerCase()]) {
-              delete req.query[queryParam.toLowerCase()]
-            } else {
-              delete req.query['api-version']
-            }
+            delete query[versionKey]
           }
         }
       }
